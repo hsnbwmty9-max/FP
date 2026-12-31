@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أداة الفريمات الشبحية (100 - 10,000 FPS)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px 16px;
+    background: #09090d;
+    color: #f3f4f6;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  }
+  .card {
+    width: 100%;
+    max-width: 500px;
+    background: #14141d;
+    border: 1px solid #262636;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 18px 45px rgba(0,0,0,.5);
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  h1 { font-size: 20px; margin: 0; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16,185,129,.16);
+    color: #6ee7b7;
+    border: 1px solid rgba(16,185,129,.35);
+    white-space: nowrap;
+  }
+  .hint { color: #9ca3af; font-size: 13px; line-height: 1.7; margin: 8px 0 0; }
+
+  label.pick {
+    display: block;
+    text-align: center;
+    padding: 22px 14px;
+    border: 2px dashed #37374b;
+    border-radius: 14px;
+    cursor: pointer;
+    margin-top: 16px;
+    font-size: 15px;
+    font-weight: 600;
+    background: #101017;
+    transition: border-color .2s, background .2s;
+  }
+  label.pick:hover { border-color: #10b981; background: #131a1a; }
+  label.pick small { display: block; color: #8b8da3; font-size: 12px; font-weight: 400; margin-top: 4px; }
+  input[type=file] { display: none; }
+
+  .info-box {
+    display: none;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #101017;
+    border: 1px solid #262636;
+    font-size: 13px;
+  }
+  .info-box .title {
+    font-weight: 700;
+    color: #6ee7b7;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat {
+    background: #181824;
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+  .stat span { display: block; color: #8b8da3; font-size: 11px; }
+  .stat strong { color: #fff; font-size: 13px; }
+
+  .fps-control {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 14px;
+    background: #101017;
+    border: 1px solid #262636;
+  }
+  .fps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .fps-header span { font-size: 13.5px; color: #d1d5db; font-weight: 600; }
+  .fps-num-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    direction: ltr;
+  }
+  input[type=number]#fpsInput {
+    width: 96px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid #37374b;
+    background: #181824;
+    color: #34d399;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+  }
+  input[type=number]#fpsInput:focus { border-color: #10b981; }
+  .fps-unit { font-size: 12px; color: #9ca3af; font-weight: 700; }
+
+  input[type=range]#fpsRange {
+    width: 100%;
+    accent-color: #10b981;
+    cursor: pointer;
+    margin: 4px 0 10px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    direction: ltr;
+  }
+  .presets button {
+    flex: 1 1 18%;
+    padding: 7px 6px;
+    border-radius: 8px;
+    border: 1px solid #2d2d40;
+    background: #181824;
+    color: #d1d5db;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .presets button:hover, .presets button.active {
+    background: #10b981;
+    color: #052e16;
+    border-color: #10b981;
+  }
+
+  .mode-row {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1px solid #323244;
+    background: #101017;
+    color: #f3f4f6;
+    font-size: 13.5px;
+  }
+
+  .row-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button#go {
+    flex: 1;
+    padding: 14px;
+    font-size: 15.5px;
+    font-weight: 800;
+    border: none;
+    border-radius: 12px;
+    background: #10b981;
+    color: #052e16;
+    cursor: pointer;
+  }
+  button#go:disabled { opacity: .4; cursor: not-allowed; }
+  button#cancel {
+    display: none;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1px solid #4b2530;
+    border-radius: 12px;
+    background: #2a141b;
+    color: #fda4af;
+    cursor: pointer;
+  }
+
+  .bar {
+    height: 9px;
+    background: #262634;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 14px;
+    display: none;
+  }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, #10b981, #3b82f6); transition: width .2s; }
+  #status { margin-top: 12px; font-size: 13.5px; color: #d1d5db; min-height: 20px; line-height: 1.65; white-space: pre-wrap; }
+
+  .log-toggle {
+    display: none;
+    margin-top: 8px;
+    background: none;
+    border: none;
+    color: #9ca3af;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+  }
+  .log-box {
+    display: none;
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #08080c;
+    border: 1px solid #242433;
+    color: #9ca3af;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    direction: ltr;
+    text-align: left;
+    max-height: 110px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  video {
+    width: 100%;
+    margin-top: 14px;
+    border-radius: 12px;
+    background: #000;
+    display: none;
+  }
+  .actions {
+    display: none;
+    gap: 10px;
+    margin-top: 12px;
+    flex-direction: column;
+  }
+  button.save-studio {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    background: #22c55e;
+    color: #07140c;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  a.dl {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    background: #232330;
+    color: #f3f4f6;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .warn { color: #fbbf24; font-size: 12px; margin-top: 16px; line-height: 1.75; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top-row">
+    <h1>فريمات شبحية (Ghost FPS)</h1>
+    <span class="badge">100 → 10,000 FPS</span>
+  </div>
+  <p class="hint">
+    أداة منفصلة ومجانية تعمل محلياً بالكامل داخل المتصفح (مناسبة للرفع على GitHub Pages). ترفع معدل الإطارات <b>المسجّل في بيانات الفيديو</b> إلى أي رقم من 100 حتى 10,000 FPS بدون سيرفر.
+  </p>
+
+  <label class="pick" id="pickLabel">
+    اختر فيديو من جهازك
+    <small>MP4 / MOV / MKV / WebM — الحد الأقصى 100MB</small>
+    <input type="file" id="file" accept="video/*">
+  </label>
+
+  <div class="info-box" id="srcInfo">
+    <div class="title">معلومات الفيديو الأصلي</div>
+    <div class="info-grid">
+      <div class="stat"><span>الدقة</span><strong id="srcRes">-</strong></div>
+      <div class="stat"><span>المدة</span><strong id="srcDur">-</strong></div>
+      <div class="stat"><span>الحجم</span><strong id="srcSize">-</strong></div>
+      <div class="stat"><span>النوع</span><strong id="srcType">-</strong></div>
+    </div>
+  </div>
+
+  <div class="fps-control">
+    <div class="fps-header">
+      <span>عدد الفريمات الشبحية المستهدف</span>
+      <div class="fps-num-wrap">
+        <input type="number" id="fpsInput" min="100" max="10000" step="10" value="1000">
+        <span class="fps-unit">FPS</span>
+      </div>
+    </div>
+    <input type="range" id="fpsRange" min="100" max="10000" step="10" value="1000">
+    <div class="presets">
+      <button type="button" data-fps="120">120</button>
+      <button type="button" data-fps="240">240</button>
+      <button type="button" data-fps="500">500</button>
+      <button type="button" data-fps="1000" class="active">1000</button>
+      <button type="button" data-fps="2000">2000</button>
+      <button type="button" data-fps="5000">5000</button>
+      <button type="button" data-fps="10000">10000</button>
+    </div>
+  </div>
+
+  <div class="mode-row">
+    <select id="mode">
+      <option value="ghost" selected>⚡ فريمات شبحية (سريع جداً — يحفظ الجودة الأصلية ويكتب FPS الجديد في الهيدر/التوقيت)</option>
+      <option value="copy_ts">🛠 تعديل ختم الوقت فقط (أسرع وضع — بدون إعادة ترميز الفيديو)</option>
+    </select>
+  </div>
+
+  <div class="row-btns">
+    <button id="go" disabled>تطبيق الفريمات الشبحية</button>
+    <button type="button" id="cancel">إلغاء</button>
+  </div>
+
+  <div class="bar" id="bar"><div id="barFill"></div></div>
+  <div id="status"></div>
+
+  <button type="button" class="log-toggle" id="logToggle">إظهار / إخفاء سجل FFmpeg</button>
+  <div class="log-box" id="logBox"></div>
+
+  <video id="preview" controls playsinline></video>
+
+  <div class="info-box" id="outInfo">
+    <div class="title">معلومات الفيديو الناتج</div>
+    <div class="info-grid">
+      <div class="stat"><span>FPS المستهدف</span><strong id="outFps">-</strong></div>
+      <div class="stat"><span>الحجم</span><strong id="outSize">-</strong></div>
+    </div>
+  </div>
+
+  <div class="actions" id="actions">
+    <button type="button" class="save-studio" id="saveStudio">مشاركة / حفظ الفيديو</button>
+    <a id="dl" class="dl" download="ghost_fps.mp4">تنزيل الفيديو كملف</a>
+  </div>
+
+  <p class="warn">
+    ملاحظات مهمة:
+    <br>• <b>ما هي الفريمات الشبحية؟</b> هذه الأداة ترفع قيمة الـ FPS الوصفية (التايم بيس/الهيدر) من 100 حتى 10,000 FPS بدون توليد إطارات حقيقية ثقيلة تسبب كراش للجهاز.
+    <br>• المعالجة تتم داخل متصفحك مباشرة عبر FFmpeg.wasm بدون رفع أي فيديو لأي سيرفر.
+    <br>• أول تشغيل يحمّل محرك FFmpeg (~30MB) مرة واحدة فقط.
+  </p>
+</div>
+
+<script type="module">
+  import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+  import { fetchFile, toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+  const MAX_BYTES = 100 * 1024 * 1024;
+  const CORE_VERSION = '0.12.6';
+
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $('file');
+  const fpsInput = $('fpsInput');
+  const fpsRange = $('fpsRange');
+  const presetBtns = document.querySelectorAll('.presets button');
+  const goBtn = $('go');
+  const cancelBtn = $('cancel');
+  const statusEl = $('status');
+  const bar = $('bar');
+  const barFill = $('barFill');
+  const logToggle = $('logToggle');
+  const logBox = $('logBox');
+  const preview = $('preview');
+  const srcInfo = $('srcInfo');
+  const outInfo = $('outInfo');
+  const actionsEl = $('actions');
+  const saveStudioBtn = $('saveStudio');
+  const dl = $('dl');
+
+  let selectedFile = null;
+  let currentObjectUrl = null;
+  let currentBlob = null;
+  let currentFilename = 'ghost_fps.mp4';
+  let ffmpeg = null;
+  let ffmpegLoaded = false;
+  let isProcessing = false;
+  let cancelRequested = false;
+  let logLines = [];
+
+  function setStatus(msg) {
+    statusEl.textContent = msg;
+  }
+
+  function setProgress(pct) {
+    barFill.style.width = Math.max(0, Math.min(100, Math.round(pct))) + '%';
+  }
+
+  function appendLog(line) {
+    if (!line) return;
+    logLines.push(line);
+    if (logLines.length > 30) logLines.shift();
+    logBox.textContent = logLines.join('\n');
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function clampFps(val) {
+    const n = parseInt(val, 10);
+    if (Number.isNaN(n)) return 1000;
+    return Math.max(100, Math.min(10000, n));
+  }
+
+  function syncFpsUI(val) {
+    const clamped = clampFps(val);
+    fpsInput.value = clamped;
+    fpsRange.value = clamped;
+    presetBtns.forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.fps, 10) === clamped);
+    });
+  }
+
+  fpsRange.addEventListener('input', () => syncFpsUI(fpsRange.value));
+  fpsInput.addEventListener('change', () => syncFpsUI(fpsInput.value));
+  fpsInput.addEventListener('input', () => {
+    const n = parseInt(fpsInput.value, 10);
+    if (!Number.isNaN(n) && n >= 100 && n <= 10000) {
+      fpsRange.value = n;
+      presetBtns.forEach((b) => b.classList.toggle('active', parseInt(b.dataset.fps, 10) === n));
+    }
+  });
+  presetBtns.forEach((b) => {
+    b.addEventListener('click', () => syncFpsUI(b.dataset.fps));
+  });
+
+  logToggle.addEventListener('click', () => {
+    logBox.style.display = logBox.style.display === 'block' ? 'none' : 'block';
+  });
+
+  function cleanupUrl() {
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+    }
+    currentBlob = null;
+  }
+
+  function getExtension(file) {
+    const match = (file.name || '').toLowerCase().match(/\.(mp4|mov|webm|mkv|m4v)$/);
+    return match ? match[1] : 'mp4';
+  }
+
+  fileInput.addEventListener('change', () => {
+    if (isProcessing) return;
+    const f = fileInput.files[0];
+    selectedFile = null;
+    goBtn.disabled = true;
+    actionsEl.style.display = 'none';
+    preview.style.display = 'none';
+    outInfo.style.display = 'none';
+    srcInfo.style.display = 'none';
+    cleanupUrl();
+
+    if (!f) return;
+    if (f.size > MAX_BYTES) {
+      setStatus('الملف أكبر من 100MB. اختر فيديو أصغر.');
+      return;
+    }
+
+    const tempUrl = URL.createObjectURL(f);
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.muted = true;
+    probe.src = tempUrl;
+
+    probe.onloadedmetadata = () => {
+      srcInfo.style.display = 'block';
+      $('srcRes').textContent = probe.videoWidth && probe.videoHeight ? `${probe.videoWidth}×${probe.videoHeight}` : 'غير معروف';
+      $('srcDur').textContent = Number.isFinite(probe.duration) ? `${probe.duration.toFixed(1)} ثانية` : 'غير معروف';
+      $('srcSize').textContent = `${(f.size / 1048576).toFixed(2)} MB`;
+      $('srcType').textContent = getExtension(f).toUpperCase();
+      URL.revokeObjectURL(tempUrl);
+
+      selectedFile = f;
+      goBtn.disabled = false;
+      setStatus('الفيديو جاهز. اختر رقم الفريمات الشبحية واضغط تطبيق.');
+    };
+
+    probe.onerror = () => {
+      URL.revokeObjectURL(tempUrl);
+      // لا نمنع المتابعة إذا كانت الصيغة غير مدعومة في المعاينة فقط
+      srcInfo.style.display = 'block';
+      $('srcRes').textContent = 'غير معروف';
+      $('srcDur').textContent = '-';
+      $('srcSize').textContent = `${(f.size / 1048576).toFixed(2)} MB`;
+      $('srcType').textContent = getExtension(f).toUpperCase();
+      selectedFile = f;
+      goBtn.disabled = false;
+      setStatus('تم اختيار الملف (المعاينة غير مدعومة لكن يمكن معالجته).');
+    };
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    if (!isProcessing) return;
+    cancelRequested = true;
+    setStatus('جاري الإلغاء...');
+    try { ffmpeg && ffmpeg.terminate(); } catch (_) {}
+    ffmpegLoaded = false;
+    ffmpeg = null;
+  });
+
+  async function ensureFfmpeg() {
+    if (ffmpegLoaded && ffmpeg) return ffmpeg;
+    const engine = new FFmpeg();
+    ffmpeg = engine;
+    engine.on('progress', ({ progress }) => {
+      const pct = Math.max(0, Math.min(1, progress)) * 100;
+      setProgress(pct);
+    });
+    engine.on('log', ({ message }) => appendLog(message));
+
+    const base = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/esm`;
+    const workerModule = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+    setStatus('جاري تحميل محرك FFmpeg (أول مرة فقط)...');
+    const workerURL = URL.createObjectURL(new Blob([`import "${workerModule}";`], { type: 'text/javascript' }));
+
+    let timeout;
+    try {
+      const load = async () => {
+        const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript');
+        const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm');
+        if (cancelRequested) throw new Error('تم إلغاء العملية.');
+        await engine.load({ classWorkerURL: workerURL, coreURL, wasmURL });
+      };
+      await Promise.race([
+        load(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('انتهت مهلة تحميل المحرك. تحقق من الإنترنت.')), 120000);
+        }),
+      ]);
+      ffmpegLoaded = true;
+      return engine;
+    } catch (err) {
+      try { engine.terminate(); } catch (_) {}
+      ffmpegLoaded = false;
+      ffmpeg = null;
+      throw err;
+    } finally {
+      clearTimeout(timeout);
+      URL.revokeObjectURL(workerURL);
+    }
+  }
+
+  saveStudioBtn.addEventListener('click', async () => {
+    if (!currentBlob) return;
+    const file = new File([currentBlob], currentFilename, { type: 'video/mp4' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Ghost FPS Video' });
+        setStatus('تم فتح قائمة المشاركة ✓');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = currentObjectUrl;
+    a.download = currentFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus('تم بدء تنزيل الملف ✓');
+  });
+
+  goBtn.addEventListener('click', async () => {
+    if (!selectedFile || isProcessing) return;
+
+    const targetFps = clampFps(fpsInput.value);
+    syncFpsUI(targetFps);
+    const mode = $('mode').value;
+
+    isProcessing = true;
+    cancelRequested = false;
+    fileInput.disabled = true;
+    goBtn.disabled = true;
+    cancelBtn.style.display = 'inline-block';
+    bar.style.display = 'block';
+    setProgress(5);
+    logToggle.style.display = 'inline-block';
+    logLines = [];
+    logBox.textContent = '';
+    actionsEl.style.display = 'none';
+    preview.style.display = 'none';
+    outInfo.style.display = 'none';
+    cleanupUrl();
+
+    const ext = getExtension(selectedFile);
+    const inputName = `input.${ext}`;
+    const outputName = 'output.mp4';
+    const startTime = performance.now();
+
+    try {
+      const engine = await ensureFfmpeg();
+      if (cancelRequested) throw new Error('تم الإلغاء.');
+
+      setStatus('جاري قراءة الفيديو في ذاكرة الجهاز...');
+      setProgress(20);
+      await engine.writeFile(inputName, await fetchFile(selectedFile));
+
+      setStatus(`جاري تطبيق الفريمات الشبحية (${targetFps} FPS)...`);
+      setProgress(45);
+
+      const args = mode === 'copy_ts'
+        ? [
+            '-y',
+            '-itsscale', '1',
+            '-i', inputName,
+            '-c', 'copy',
+            '-video_track_timescale', String(targetFps),
+            '-movflags', '+faststart',
+            outputName,
+          ]
+        : [
+            '-y',
+            '-i', inputName,
+            '-c:v', 'copy',
+            '-c:a', 'copy',
+            '-r', String(targetFps),
+            '-video_track_timescale', String(Math.max(targetFps, 1000)),
+            '-metadata', `comment=GhostFPS-${targetFps}`,
+            '-movflags', '+faststart',
+            outputName,
+          ];
+
+      const code = await engine.exec(args);
+      if (code !== 0) {
+        // خطة بديلة سريعة إذا رفضت الحاوية الأصلية نسخ الصوت أو التايم بيس
+        appendLog('Fallback remux without audio copy...');
+        const fallbackCode = await engine.exec([
+          '-y',
+          '-i', inputName,
+          '-c:v', 'copy',
+          '-c:a', 'aac',
+          '-video_track_timescale', String(targetFps),
+          '-movflags', '+faststart',
+          outputName,
+        ]);
+        if (fallbackCode !== 0) {
+          throw new Error(`فشلت العملية (كود ${fallbackCode}). افتح سجل FFmpeg لمعرفة السبب.`);
+        }
+      }
+
+      const data = await engine.readFile(outputName);
+      const blob = new Blob([data], { type: 'video/mp4' });
+      currentBlob = blob;
+      currentObjectUrl = URL.createObjectURL(blob);
+      currentFilename = `ghost_${targetFps}fps.mp4`;
+
+      setProgress(100);
+      preview.src = currentObjectUrl;
+      preview.style.display = 'block';
+
+      outInfo.style.display = 'block';
+      $('outFps').textContent = `${targetFps} FPS (شبحي)`;
+      $('outSize').textContent = `${(blob.size / 1048576).toFixed(2)} MB`;
+
+      dl.href = currentObjectUrl;
+      dl.download = currentFilename;
+      actionsEl.style.display = 'flex';
+
+      const elapsed = Math.max(0.1, (performance.now() - startTime) / 1000).toFixed(1);
+      setStatus(`تم التجهيز بنجاح ✓ (${elapsed} ثانية • ${targetFps} FPS شبحي)`);
+
+      try { await engine.deleteFile(inputName); } catch (_) {}
+      try { await engine.deleteFile(outputName); } catch (_) {}
+    } catch (err) {
+      setStatus(cancelRequested ? 'تم إلغاء العملية.' : 'خطأ: ' + (err && err.message ? err.message : err));
+    } finally {
+      isProcessing = false;
+      fileInput.disabled = false;
+      goBtn.disabled = !selectedFile;
+      cancelBtn.style.display = 'none';
+    }
+  });
+</script>
+</body>
+</html>
