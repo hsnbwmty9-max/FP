@@ -46,6 +46,20 @@
   }
   .hint { color: #9ca3af; font-size: 13px; line-height: 1.7; margin: 8px 0 0; }
 
+  .info-card {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #101018;
+    border: 1px solid #262638;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: #d1d5db;
+  }
+  .info-card strong { color: #6ee7b7; }
+  .info-card ul { margin: 6px 0 0; padding-right: 18px; }
+  .info-card li { margin-bottom: 4px; }
+
   label.pick {
     display: block;
     text-align: center;
@@ -288,6 +302,16 @@
     أداة منفصلة ومجانية تعمل محلياً بالكامل داخل المتصفح (مناسبة للرفع على GitHub Pages). ترفع معدل الإطارات <b>المسجّل في بيانات الفيديو</b> إلى أي رقم من 100 حتى 10,000 FPS بدون سيرفر.
   </p>
 
+  <div class="info-card">
+    <strong>كيف تعمل هذه الأداة وما الفرق عن 60fps الحقيقية؟</strong>
+    <ul>
+      <li><b>الإطارات الأصلية محفوظة:</b> لا يولّد إطارات جديدة بالذكاء الاصطناعي ولا يعيد ترميز الصورة (نسخ مباشر <code>-c:v copy</code>).</li>
+      <li><b>الفرق عن index.html:</b> ملف <code>index.html</code> يعيد الترميز إلى <b>60fps ثابتة</b> لتوافق المنصات، بينما هذه الأداة ترفع المقياس الزمني/البيانات الوصفية فقط.</li>
+      <li><b>التوافق:</b> أرقام مثل 1000–10000 FPS وصفية فقط؛ بعض المشغلات أو منصات مثل تيك توك وبرامج المونتاج قد تتجاهلها أو تعيد ضبطها.</li>
+      <li><b>الوضع الأنسب:</b> <code>copy_ts</code> أنظف لتعديل المقياس الزمني، وإذا أردت حركة أنعم حقيقية فالأفضل استخدام أداة تدعم Frame Interpolation.</li>
+    </ul>
+  </div>
+
   <label class="pick" id="pickLabel">
     اختر فيديو من جهازك
     <small>MP4 / MOV / MKV / WebM — الحد الأقصى 100MB</small>
@@ -500,7 +524,6 @@
 
     probe.onerror = () => {
       URL.revokeObjectURL(tempUrl);
-      // لا نمنع المتابعة إذا كانت الصيغة غير مدعومة في المعاينة فقط
       srcInfo.style.display = 'block';
       $('srcRes').textContent = 'غير معروف';
       $('srcDur').textContent = '-';
@@ -646,7 +669,6 @@
 
       const code = await engine.exec(args);
       if (code !== 0) {
-        // خطة بديلة سريعة إذا رفضت الحاوية الأصلية نسخ الصوت أو التايم بيس
         appendLog('Fallback remux without audio copy...');
         const fallbackCode = await engine.exec([
           '-y',
