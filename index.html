@@ -29,32 +29,136 @@
   }
   h1 { margin: 0 0 8px; font-size: 22px; }
   p { margin: 0 0 18px; color: #94a3b8; font-size: 14px; }
-  .btns { display: flex; flex-direction: column; gap: 12px; }
-  a.btn {
+  label.pick {
     display: block;
+    padding: 18px 14px;
+    border: 2px dashed #373b56;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-bottom: 14px;
+    background: #10121c;
+  }
+  input[type=file] { display: none; }
+  button, a.dl {
+    display: block;
+    width: 100%;
     text-decoration: none;
     padding: 14px 16px;
     border-radius: 12px;
     font-weight: 700;
     font-size: 15px;
-    background: #4f46e5;
-    color: #fff;
+    border: 0;
+    cursor: pointer;
   }
-  a.btn.sec {
-    background: #1e2235;
-    border: 1px solid #30364f;
-    color: #e2e8f0;
+  button { background: #4f46e5; color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  a.dl {
+    display: none;
+    margin-top: 12px;
+    background: #22c55e;
+    color: #07140c;
+  }
+  #status {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: #cbd5e1;
+    min-height: 20px;
   }
 </style>
 </head>
 <body>
 <div class="box">
   <h1>TikTok Quality Toolkit</h1>
-  <p>التحميل والتنزيل</p>
-  <div class="btns">
-    <a class="btn" href="../../releases/latest" download="TikTok Quality Toolkit Setup.exe">تحميل Setup.exe</a>
-    <a class="btn sec" href="../../releases/latest" download>تنزيل النسخة المحمولة (Portable)</a>
-  </div>
+  <p>تحميل الفيديو وتصديره</p>
+  <label class="pick">
+    اختر فيديو
+    <input type="file" id="file" accept="video/*">
+  </label>
+  <button type="button" id="exportBtn" disabled>تصدير الفيديو</button>
+  <a id="dl" class="dl" download="tiktok_export.mp4">تنزيل الفيديو</a>
+  <div id="status"></div>
 </div>
+
+<script type="module">
+  import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+  import { fetchFile, toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+  const CORE_VERSION = '0.12.6';
+  const fileInput = document.getElementById('file');
+  const exportBtn = document.getElementById('exportBtn');
+  const dl = document.getElementById('dl');
+  const statusEl = document.getElementById('status');
+
+  let selectedFile = null;
+  let ffmpeg = null;
+  let loaded = false;
+  let url = null;
+
+  fileInput.addEventListener('change', () => {
+    selectedFile = fileInput.files[0] || null;
+    exportBtn.disabled = !selectedFile;
+    dl.style.display = 'none';
+    statusEl.textContent = selectedFile ? `تم اختيار: ${selectedFile.name}` : '';
+  });
+
+  async function ensureFfmpeg() {
+    if (loaded && ffmpeg) return ffmpeg;
+    const engine = new FFmpeg();
+    const base = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/esm`;
+    const workerModule = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+    const workerURL = URL.createObjectURL(new Blob([`import "${workerModule}";`], { type: 'text/javascript' }));
+    try {
+      const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript');
+      const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm');
+      await engine.load({ classWorkerURL: workerURL, coreURL, wasmURL });
+      ffmpeg = engine;
+      loaded = true;
+      return engine;
+    } finally {
+      URL.revokeObjectURL(workerURL);
+    }
+  }
+
+  exportBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    exportBtn.disabled = true;
+    dl.style.display = 'none';
+    if (url) { URL.revokeObjectURL(url); url = null; }
+
+    try {
+      statusEl.textContent = 'جاري تجهيز المحرك...';
+      const engine = await ensureFfmpeg();
+      statusEl.textContent = 'جاري تصدير الفيديو...';
+      await engine.writeFile('input.mp4', await fetchFile(selectedFile));
+      const code = await engine.exec([
+        '-i', 'input.mp4',
+        '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p,fps=60',
+        '-r', '60',
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-threads', '1',
+        '-crf', '20',
+        '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac',
+        '-movflags', '+faststart',
+        'output.mp4'
+      ]);
+      if (code !== 0) throw new Error('فشل التصدير');
+      const data = await engine.readFile('output.mp4');
+      const blob = new Blob([data], { type: 'video/mp4' });
+      url = URL.createObjectURL(blob);
+      dl.href = url;
+      dl.style.display = 'block';
+      statusEl.textContent = 'تم التصدير، اضغط تنزيل الفيديو.';
+      try { await engine.deleteFile('input.mp4'); } catch (_) {}
+      try { await engine.deleteFile('output.mp4'); } catch (_) {}
+    } catch (e) {
+      statusEl.textContent = e && e.message ? e.message : 'حدث خطأ';
+    } finally {
+      exportBtn.disabled = !selectedFile;
+    }
+  });
+</script>
 </body>
 </html>
